@@ -125,6 +125,13 @@ unsigned long barrelNextStepAt = 0;
 // Sterling single-shot flash
 bool barrelFlashActive = false;
 unsigned long barrelFlashOffAt = 0;
+// Sterling four-shot burst
+bool barrelBurstActive = false;
+int barrelBurstShotsRemaining = 0;
+unsigned long barrelBurstNextAt = 0;
+
+const uint16_t BURST_FLASH_DURATION = 50;
+const uint16_t BURST_FLASH_INTERVAL = 145;
 
 
 Adafruit_SSD1306 display(
@@ -414,6 +421,20 @@ void startBarrelFlash(uint32_t colour, uint16_t durationMs) {
   strip.show();
 }
 
+void startBarrelBurst() {
+
+  barrelBurstActive = true;
+  barrelBurstShotsRemaining = 3;
+
+  // First flash happens immediately
+  startBarrelFlash(
+    strip.Color(255, 255, 255),
+    BURST_FLASH_DURATION
+  );
+
+  barrelBurstNextAt = millis() + BURST_FLASH_INTERVAL;
+}
+
 void updateBarrelAnimation() {
 
   // Handle short full-barrel flash
@@ -423,6 +444,28 @@ void updateBarrelAnimation() {
       strip.clear();
       strip.show();
       barrelFlashActive = false;
+    }
+
+    return;
+  }
+
+  // Handle remaining Sterling burst flashes
+  if (barrelBurstActive) {
+
+    if (barrelBurstShotsRemaining > 0 &&
+        (long)(millis() - barrelBurstNextAt) >= 0) {
+
+      startBarrelFlash(
+        strip.Color(255, 255, 255),
+        BURST_FLASH_DURATION
+      );
+
+      barrelBurstShotsRemaining--;
+      barrelBurstNextAt = millis() + BURST_FLASH_INTERVAL;
+    }
+
+    if (barrelBurstShotsRemaining == 0 && !barrelFlashActive) {
+      barrelBurstActive = false;
     }
 
     return;
@@ -540,7 +583,14 @@ void fireCurrentWeapon() {
       break;
 
     case STERLING_BURST:
-      fireWeapon(sterling, 16, 4, strip.Color(255, 255, 255));
+
+      if (sterling.ammo >= 4) {
+        fireWeapon(sterling, 16, 4, strip.Color(255, 255, 255));
+        startBarrelBurst();
+      } else {
+        fireWeapon(sterling, 16, 4, strip.Color(255, 255, 255));
+      }
+
       break;
 
     case BOBA_FETT:
