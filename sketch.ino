@@ -584,6 +584,9 @@ strip.show();
   drawScreen();
 
   Serial.println("E-11 V2 READY");
+  // TEMPORARY WS2812 TEST
+  strip.fill(strip.Color(255, 0, 0));
+  strip.show();
 }
 
 
