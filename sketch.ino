@@ -388,12 +388,6 @@ void fireWeapon(Weapon &weapon, int sound, int rounds) {
   digitalWrite(FIRE_LED_PIN, HIGH);
   fireLedOffAt = millis() + 90;
 
-  // Temporary firing feedback
-  tone(BUZZER_PIN, 1400, 90);
-
-  digitalWrite(FIRE_LED_PIN, HIGH);
-  fireLedOffAt = millis() + 90;
-
   Serial.print(weapon.name);
   Serial.print(" FIRE | SOUND: ");
   Serial.print(sound);
