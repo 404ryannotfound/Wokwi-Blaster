@@ -59,6 +59,7 @@ BUTTON 4 selection:
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <Adafruit_NeoPixel.h>
 //#include <DFRobotDFPlayerMini.h>
 
 // =====================================
@@ -100,6 +101,15 @@ void fireWeapon(Weapon &weapon, int sound, int rounds);
 
 #define BUZZER_PIN 8
 #define FIRE_LED_PIN 9
+
+#define STRIP_PIN 11
+#define LED_COUNT 32
+
+Adafruit_NeoPixel strip(
+  LED_COUNT,
+  STRIP_PIN,
+  NEO_GRB + NEO_KHZ800
+);
 
 unsigned long fireLedOffAt = 0;
 
@@ -539,6 +549,12 @@ Serial.println("[AUDIO] DFPlayer initialised");
 
 // TEST: Play E-11 laser sound
 audioPlayTrack(7);
+
+
+strip.begin();
+strip.setBrightness(30);
+strip.clear();
+strip.show();
 
 
   pinMode(FIRE_BUTTON, INPUT_PULLUP);
