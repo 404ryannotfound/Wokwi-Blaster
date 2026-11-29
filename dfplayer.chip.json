@@ -1,0 +1,25 @@
+{
+  "name": "dfplayer",
+  "author": "404ryannotfound",
+  "pins": [
+    "VCC",
+    "RX",
+    "TX",
+    "DAC_R",
+    "DAC_L",
+    "SPK_1",
+    "GND",
+    "SPK_2",
+
+    "IO_1",
+    "GND",
+    "IO_2",
+    "ADKEY_1",
+    "ADKEY_2",
+    "USB+",
+    "USB-",
+    "BUSY"
+
+    
+  ]
+}
