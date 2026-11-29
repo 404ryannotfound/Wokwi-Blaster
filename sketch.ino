@@ -83,6 +83,7 @@ void fireWeapon(Weapon &weapon, int sound, int rounds, uint32_t barrelColour);
 
 void startBarrelChase(uint32_t colour);
 void updateBarrelAnimation();
+void startFlameAnimation();
 
 // ============================================
 // E-11 BLASTER V2 - PHASE 3
@@ -132,6 +133,11 @@ unsigned long barrelBurstNextAt = 0;
 
 const uint16_t BURST_FLASH_DURATION = 50;
 const uint16_t BURST_FLASH_INTERVAL = 145;
+
+// Flamethrower animation
+bool barrelFlameActive = false;
+unsigned long barrelFlameEndAt = 0;
+unsigned long barrelFlameNextAt = 0;
 
 
 Adafruit_SSD1306 display(
@@ -421,6 +427,13 @@ void startBarrelFlash(uint32_t colour, uint16_t durationMs) {
   strip.show();
 }
 
+void startFlameAnimation() {
+
+  barrelFlameActive = true;
+  barrelFlameEndAt = millis() + 4500;
+  barrelFlameNextAt = 0;
+}
+
 void startBarrelBurst() {
 
   barrelBurstActive = true;
@@ -467,6 +480,42 @@ void updateBarrelAnimation() {
     if (barrelBurstShotsRemaining == 0 && !barrelFlashActive) {
       barrelBurstActive = false;
     }
+
+    return;
+  }
+
+  // Handle flamethrower flame effect
+  if (barrelFlameActive) {
+
+    if ((long)(millis() - barrelFlameEndAt) >= 0) {
+      strip.clear();
+      strip.show();
+      barrelFlameActive = false;
+      return;
+    }
+
+    if ((long)(millis() - barrelFlameNextAt) < 0) return;
+
+    for (int i = 0; i < LED_COUNT; i++) {
+
+      // Random flame intensity
+      uint8_t flicker = random(80, 256);
+
+      // Red-orange-yellow flame colours
+      uint8_t red = flicker;
+      uint8_t green = random(15, 110);
+      uint8_t blue = 0;
+
+      strip.setPixelColor(
+        i,
+        strip.Color(red, green, blue)
+      );
+    }
+
+    strip.show();
+
+    // New flame frame every 35ms
+    barrelFlameNextAt = millis() + 35;
 
     return;
   }
@@ -609,7 +658,12 @@ void fireCurrentWeapon() {
       break;
 
     case FLAMETHROWER:
-      fireWeapon(flame, 20, 1, strip.Color(255, 0, 0));
+      if (flame.ammo > 0) {
+        fireWeapon(flame, 20, 1, strip.Color(255, 0, 0));
+        startFlameAnimation();
+      } else {
+        fireWeapon(flame, 20, 1, strip.Color(255, 0, 0));
+      }
       break;
 
     case IMPERIAL_MARCH:
