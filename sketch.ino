@@ -121,6 +121,9 @@ bool barrelChaseActive = false;
 int barrelChasePosition = 0;
 uint32_t barrelChaseColour = 0;
 unsigned long barrelNextStepAt = 0;
+// Sterling single-shot flash
+bool barrelFlashActive = false;
+unsigned long barrelFlashOffAt = 0;
 
 
 Adafruit_SSD1306 display(
@@ -401,7 +404,28 @@ void startBarrelChase(uint32_t colour) {
   barrelChaseActive = true;
 }
 
+void startBarrelFlash(uint32_t colour, uint16_t durationMs) {
+
+  barrelFlashActive = true;
+  barrelFlashOffAt = millis() + durationMs;
+
+  strip.fill(colour, 0, LED_COUNT);
+  strip.show();
+}
+
 void updateBarrelAnimation() {
+
+  // Handle short full-barrel flash
+  if (barrelFlashActive) {
+
+    if ((long)(millis() - barrelFlashOffAt) >= 0) {
+      strip.clear();
+      strip.show();
+      barrelFlashActive = false;
+    }
+
+    return;
+  }
 
   if (!barrelChaseActive) return;
 
@@ -511,6 +535,7 @@ void fireCurrentWeapon() {
 
     case STERLING_SINGLE:
       fireWeapon(sterling, 15, 1, strip.Color(255, 255, 255));
+      startBarrelFlash(strip.Color(255, 255, 255), 70);
       break;
 
     case STERLING_BURST:
