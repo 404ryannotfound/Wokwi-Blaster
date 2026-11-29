@@ -26,7 +26,6 @@ EFFECTS:
 0005_Empty
 0026_Start
 0027_Radio_Mode_Start
-0028_Chatter
 0029_mag_loaded
 0030_No_Magazine
 0042_Laser_Sight_Activated
@@ -46,12 +45,14 @@ BUTTON 3:
 
 BUTTON 4 selection:
 0015_Sterling_SMG_Single (White)
-0016_Sterling_SMG_6_Shots (White)
+0016_Sterling_SMG_4_Shots (White)
 0017_Boba_Fett_Blaster (Dark Green)
 0018_Dl44_Han_Blaster (Red)
 0019_Tie_Fighter_Fire (Red)
 0020_Flamethrower (Red)
 0021_Imperial_March
+0022_Cantina_Band
+0028_Chatter
 
 */
 
@@ -228,7 +229,7 @@ struct Weapon {
 
 Weapon e11       = {"E-11", 25, 25, 0, 1};
 Weapon stun      = {"STUN", 25, 25, 14, 1};
-Weapon sterling  = {"STERLING", 30, 30, 0, 1};
+Weapon sterling  = {"STERLING", 32, 32, 0, 1};
 Weapon boba      = {"BOBA FETT", 25, 25, 17, 1};
 Weapon dl44      = {"DL-44", 25, 25, 18, 1};
 Weapon tie       = {"TIE FIGHTER", 25, 25, 19, 1};
@@ -252,7 +253,7 @@ enum SpecialSelection {
 
 const char* specialNames[] = {
   "STERLING 1",
-  "STERLING 6",
+  "STERLING 4",
   "BOBA FETT",
   "DL-44",
   "TIE FIGHTER",
@@ -539,7 +540,7 @@ void fireCurrentWeapon() {
       break;
 
     case STERLING_BURST:
-      fireWeapon(sterling, 16, 6, strip.Color(255, 255, 255));
+      fireWeapon(sterling, 16, 4, strip.Color(255, 255, 255));
       break;
 
     case BOBA_FETT:
