@@ -1,4 +1,4 @@
-# Wokwi-Blastter
+# Wokwi-Blaster
 Simple code for Wokwi Blaster
 
 
