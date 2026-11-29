@@ -1,0 +1,665 @@
+/*
+This project is to replicate an E-11 STormtrooper Blaster
+
+
+
+Major componens list:
+1- ESP32 C6 (seeed)
+2- 0.91" OLED display is a compact 128×32-pixel  driven by an SSD1306 controller 
+3- TP4056 CHARGING MODULE WITH BATTERY PROTECTION CIRCUIT
+4- 10K RESISTORS = 3
+5- 4.7L RESISTOR = 1
+
+AUDIO Radial switch:
+1 - SAFE
+2 - Blaster: 1-7 random
+3 - Stun:
+4 - Special: 
+
+AUDIO Files:
+
+EFFECTS:
+0001_Weapon_Initalising
+0002_Fully_Operational
+0003_Reload
+0004_change
+0005_Empty
+0026_Start
+0027_Radio_Mode_Start
+0028_Chatter
+0029_mag_loaded
+0030_No_Magazine
+0042_Laser_Sight_Activated
+0043_Laser_Sight_Deactivated
+
+BUTTON 2:
+0007_E-11 (Red)
+0008_E-11 (Red)
+0009_E-11 (Red)
+0010_E-11 (Red)
+0011_E-11 (Red)
+0012_E-11 (Red)
+0013_E-11 (Red)
+
+BUTTON 3:
+0014_E11_stun (Blue)
+
+BUTTON 4 selection:
+0015_Sterling_SMG_Single (White)
+0016_Sterling_SMG_6_Shots (White)
+0017_Boba_Fett_Blaster (Dark Green)
+0018_Dl44_Han_Blaster (Red)
+0019_Tie_Fighter_Fire (Red)
+0020_Flamethrower (Red)
+0021_Imperial_March
+
+*/
+
+
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+//#include <DFRobotDFPlayerMini.h>
+
+// =====================================
+// FORWARD DECLARATIONS
+// =====================================
+
+struct Button;
+struct Weapon;
+
+enum BlasterMode : int {
+  SAFE,
+  LASER,
+  STUN,
+  SPECIAL
+};
+
+bool buttonPressed(Button &button);
+BlasterMode readSelector();
+void fireWeapon(Weapon &weapon, int sound, int rounds);
+
+// ============================================
+// E-11 BLASTER V2 - PHASE 3
+// Weapon profiles, ammunition and selection
+// ============================================
+
+#define SCREEN_WIDTH 128
+#define SCREEN_HEIGHT 32
+#define OLED_ADDRESS 0x3C
+
+#define OLED_SDA 6
+#define OLED_SCL 7
+
+#define FIRE_BUTTON 2
+#define RELOAD_BUTTON 3
+#define MODE_POT 4
+#define SELECT_BUTTON 5
+
+#define DEBOUNCE_MS 35
+
+#define BUZZER_PIN 8
+#define FIRE_LED_PIN 9
+
+unsigned long fireLedOffAt = 0;
+
+
+
+Adafruit_SSD1306 display(
+  SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1
+);
+
+// =====================================
+// DFPLAYER MINI
+// =====================================
+
+#define DF_RX_PIN   21  // ESP32 receives from DFPlayer TX
+#define DF_TX_PIN   20  // ESP32 transmits to DFPlayer RX
+#define DF_BUSY_PIN 10  // LOW = playing, HIGH = idle
+
+HardwareSerial dfPlayerSerial(1);
+
+bool lastAudioBusy = false;
+
+
+// =====================================
+// AUDIO CONTROLLER
+// =====================================
+
+void audioSendCommand(uint8_t command, uint16_t parameter) {
+
+  uint8_t packet[10] = {
+    0x7E,
+    0xFF,
+    0x06,
+    command,
+    0x00,
+    (uint8_t)(parameter >> 8),
+    (uint8_t)(parameter & 0xFF),
+    0x00,
+    0x00,
+    0xEF
+  };
+
+  uint16_t checksum = 0;
+
+  for (int i = 1; i < 7; i++) {
+    checksum += packet[i];
+  }
+
+  checksum = 0 - checksum;
+
+  packet[7] = checksum >> 8;
+  packet[8] = checksum & 0xFF;
+
+  dfPlayerSerial.write(packet, 10);
+}
+
+void audioSetVolume(uint8_t volume) {
+  volume = constrain(volume, 0, 30);
+  audioSendCommand(0x06, volume);
+}
+
+void audioPlayTrack(uint16_t track) {
+  if (track == 0) return;
+
+  Serial.print("[AUDIO] Playing track: ");
+  Serial.println(track);
+
+  audioSendCommand(0x03, track);
+}
+
+void audioStop() {
+  audioSendCommand(0x16, 0);
+}
+
+bool audioIsPlaying() {
+  return digitalRead(DF_BUSY_PIN) == LOW;
+}
+
+
+
+
+// ============================================
+// RADIAL MODES
+// ============================================
+
+const char* modeNames[] = {
+  "SAFE", "LASER", "STUN", "SPECIAL"
+};
+
+BlasterMode currentMode = SAFE;
+
+// ============================================
+// WEAPON PROFILES
+// ============================================
+
+struct Weapon {
+  const char* name;
+  int ammo;
+  int capacity;
+  int sound;
+  int roundsPerShot;
+};
+
+// Each physical weapon has its own ammunition.
+// Sterling single and burst share one magazine.
+
+Weapon e11       = {"E-11", 25, 25, 0, 1};
+Weapon stun      = {"STUN", 25, 25, 14, 1};
+Weapon sterling  = {"STERLING", 30, 30, 0, 1};
+Weapon boba      = {"BOBA FETT", 25, 25, 17, 1};
+Weapon dl44      = {"DL-44", 25, 25, 18, 1};
+Weapon tie       = {"TIE FIGHTER", 25, 25, 19, 1};
+Weapon flame     = {"FLAMETHROWER", 25, 25, 20, 1};
+
+// ============================================
+// SPECIAL SELECTIONS
+// ============================================
+
+enum SpecialSelection {
+  STERLING_SINGLE,
+  STERLING_BURST,
+  BOBA_FETT,
+  DL44,
+  TIE_FIGHTER,
+  FLAMETHROWER,
+  IMPERIAL_MARCH,
+  RADIO_CHATTER
+};
+
+const char* specialNames[] = {
+  "STERLING 1",
+  "STERLING 6",
+  "BOBA FETT",
+  "DL-44",
+  "TIE FIGHTER",
+  "FLAMETHROWER",
+  "IMPERIAL MARCH",
+  "RADIO CHATTER"
+};
+
+const int specialCount = 8;
+int specialIndex = 0;
+
+// ============================================
+// BUTTON DEBOUNCE
+// ============================================
+
+struct Button {
+  int pin;
+  bool lastReading;
+  bool stableState;
+  unsigned long lastChange;
+};
+
+Button fireButton   = {FIRE_BUTTON, HIGH, HIGH, 0};
+Button reloadButton = {RELOAD_BUTTON, HIGH, HIGH, 0};
+Button selectButton = {SELECT_BUTTON, HIGH, HIGH, 0};
+
+bool buttonPressed(Button &button) {
+  bool reading = digitalRead(button.pin);
+
+  if (reading != button.lastReading) {
+    button.lastChange = millis();
+    button.lastReading = reading;
+  }
+
+  if (millis() - button.lastChange >= DEBOUNCE_MS) {
+    if (reading != button.stableState) {
+      button.stableState = reading;
+      return button.stableState == LOW;
+    }
+  }
+
+  return false;
+}
+
+// ============================================
+// SELECTOR
+// ============================================
+
+BlasterMode readSelector() {
+  int value = analogRead(MODE_POT);
+
+  if (value < 1024) return SAFE;
+  if (value < 2048) return LASER;
+  if (value < 3072) return STUN;
+
+  return SPECIAL;
+}
+
+// ============================================
+// OLED
+// ============================================
+
+void drawScreen() {
+  display.clearDisplay();
+  display.setTextColor(SSD1306_WHITE);
+  display.setTextSize(1);
+
+  display.setCursor(0, 0);
+  display.print("E-11 BLASTER");
+
+  display.drawLine(0, 10, 127, 10, SSD1306_WHITE);
+
+  display.setCursor(0, 13);
+
+  if (currentMode == SAFE) {
+    display.print("MODE: SAFE");
+    display.setCursor(0, 24);
+    display.print("FIRING DISABLED");
+  }
+
+  else if (currentMode == LASER) {
+    display.print("WEAPON: E-11");
+    display.setCursor(0, 24);
+    display.print("AMMO: ");
+    display.print(e11.ammo);
+  }
+
+  else if (currentMode == STUN) {
+    display.print("WEAPON: STUN");
+    display.setCursor(0, 24);
+    display.print("AMMO: ");
+    display.print(stun.ammo);
+  }
+
+  else {
+    display.print("SPECIAL: ");
+    display.print(specialNames[specialIndex]);
+
+    display.setCursor(0, 24);
+
+    switch (specialIndex) {
+      case STERLING_SINGLE:
+      case STERLING_BURST:
+        display.print("AMMO: ");
+        display.print(sterling.ammo);
+        break;
+
+      case BOBA_FETT:
+        display.print("AMMO: ");
+        display.print(boba.ammo);
+        break;
+
+      case DL44:
+        display.print("AMMO: ");
+        display.print(dl44.ammo);
+        break;
+
+      case TIE_FIGHTER:
+        display.print("AMMO: ");
+        display.print(tie.ammo);
+        break;
+
+      case FLAMETHROWER:
+        display.print("AMMO: ");
+        display.print(flame.ammo);
+        break;
+
+      case IMPERIAL_MARCH:
+      case RADIO_CHATTER:
+        display.print("PRESS TRIGGER");
+        break;
+    }
+  }
+
+  display.display();
+}
+
+// ============================================
+// AMMUNITION / FIRING
+// ============================================
+
+void fireWeapon(Weapon &weapon, int sound, int rounds) {
+
+  if (weapon.ammo < rounds) {
+    Serial.println("AMMO EMPTY");
+    return;
+  }
+
+  weapon.ammo -= rounds;
+  audioPlayTrack(sound);
+
+  // Temporary firing feedback
+  tone(BUZZER_PIN, 1400, 90);
+
+  digitalWrite(FIRE_LED_PIN, HIGH);
+  fireLedOffAt = millis() + 90;
+
+  // Temporary firing feedback
+  tone(BUZZER_PIN, 1400, 90);
+
+  digitalWrite(FIRE_LED_PIN, HIGH);
+  fireLedOffAt = millis() + 90;
+
+  Serial.print(weapon.name);
+  Serial.print(" FIRE | SOUND: ");
+  Serial.print(sound);
+  Serial.print(" | ROUNDS USED: ");
+  Serial.print(rounds);
+  Serial.print(" | REMAINING: ");
+  Serial.println(weapon.ammo);
+}
+
+void fireCurrentWeapon() {
+
+  if (currentMode == SAFE) {
+    Serial.println("FIRING DISABLED - SAFE");
+    return;
+  }
+
+  if (currentMode == LASER) {
+    int sound = random(7, 14);
+    fireWeapon(e11, sound, 1);
+    return;
+  }
+
+  if (currentMode == STUN) {
+    fireWeapon(stun, 14, 1);
+    return;
+  }
+
+  switch (specialIndex) {
+
+    case STERLING_SINGLE:
+      fireWeapon(sterling, 15, 1);
+      break;
+
+    case STERLING_BURST:
+      fireWeapon(sterling, 16, 6);
+      break;
+
+    case BOBA_FETT:
+      fireWeapon(boba, 17, 1);
+      break;
+
+    case DL44:
+      fireWeapon(dl44, 18, 1);
+      break;
+
+    case TIE_FIGHTER:
+      fireWeapon(tie, 19, 1);
+      break;
+
+    case FLAMETHROWER:
+      fireWeapon(flame, 20, 1);
+      break;
+
+    case IMPERIAL_MARCH:
+  Serial.println("IMPERIAL MARCH - PLAY ONCE");
+  audioPlayTrack(21);
+  break;
+
+case RADIO_CHATTER:
+  Serial.println("RADIO CHATTER - PLAY ONCE");
+  audioPlayTrack(28);
+  break;
+  }
+}
+
+// ============================================
+// RELOAD CURRENT WEAPON
+// ============================================
+
+void reloadCurrentWeapon() {
+
+  if (currentMode == LASER) {
+    e11.ammo = e11.capacity;
+    Serial.println("E-11 RELOADED");
+  }
+
+  else if (currentMode == STUN) {
+    stun.ammo = stun.capacity;
+    Serial.println("STUN RELOADED");
+  }
+
+  else if (currentMode == SPECIAL) {
+
+    switch (specialIndex) {
+
+      case STERLING_SINGLE:
+      case STERLING_BURST:
+        sterling.ammo = sterling.capacity;
+        Serial.println("STERLING RELOADED");
+        break;
+
+      case BOBA_FETT:
+        boba.ammo = boba.capacity;
+        Serial.println("BOBA FETT RELOADED");
+        break;
+
+      case DL44:
+        dl44.ammo = dl44.capacity;
+        Serial.println("DL-44 RELOADED");
+        break;
+
+      case TIE_FIGHTER:
+        tie.ammo = tie.capacity;
+        Serial.println("TIE FIGHTER RELOADED");
+        break;
+
+      case FLAMETHROWER:
+        flame.ammo = flame.capacity;
+        Serial.println("FLAMETHROWER RELOADED");
+        break;
+
+      default:
+        Serial.println("NO AMMO TO RELOAD");
+        break;
+    }
+  }
+
+  else {
+    Serial.println("SELECT A WEAPON TO RELOAD");
+  }
+
+  drawScreen();
+}
+
+// ============================================
+// SETUP
+// ============================================
+
+void setup() {
+  Serial.begin(115200);
+
+  // DFPlayer UART
+dfPlayerSerial.begin(
+  9600,
+  SERIAL_8N1,
+  DF_RX_PIN,
+  DF_TX_PIN
+);
+
+pinMode(DF_BUSY_PIN, INPUT_PULLUP);
+
+delay(300);
+
+audioSetVolume(20);
+
+delay(100);
+
+Serial.println("[AUDIO] DFPlayer initialised");
+
+// TEST: Play E-11 laser sound
+audioPlayTrack(7);
+
+
+  pinMode(FIRE_BUTTON, INPUT_PULLUP);
+  pinMode(RELOAD_BUTTON, INPUT_PULLUP);
+  pinMode(SELECT_BUTTON, INPUT_PULLUP);
+  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(FIRE_LED_PIN, OUTPUT);
+
+  pinMode(BUZZER_PIN, OUTPUT);
+  pinMode(FIRE_LED_PIN, OUTPUT);
+
+  digitalWrite(FIRE_LED_PIN, LOW);
+
+  digitalWrite(FIRE_LED_PIN, LOW);
+
+  analogReadResolution(12);
+
+  randomSeed(analogRead(MODE_POT));
+
+  Wire.begin(OLED_SDA, OLED_SCL);
+
+  if (!display.begin(
+        SSD1306_SWITCHCAPVCC,
+        OLED_ADDRESS
+      )) {
+    Serial.println("OLED INITIALISATION FAILED");
+    while (true) delay(100);
+  }
+
+  currentMode = readSelector();
+
+  drawScreen();
+
+  Serial.println("E-11 V2 READY");
+}
+
+
+// ============================================
+// MONITOR PLAYBACK
+// ============================================
+void audioUpdate() {
+
+  bool playing = audioIsPlaying();
+
+  if (playing != lastAudioBusy) {
+
+    lastAudioBusy = playing;
+
+    if (playing) {
+      Serial.println("[AUDIO] Playback started");
+    } else {
+      Serial.println("[AUDIO] Playback finished");
+    }
+  }
+}
+
+
+
+// ============================================
+// MAIN LOOP
+// ============================================
+
+void loop() {
+
+  BlasterMode newMode = readSelector();
+
+  audioUpdate();
+
+  if (fireLedOffAt != 0 &&
+    (long)(millis() - fireLedOffAt) >= 0) {
+
+  digitalWrite(FIRE_LED_PIN, LOW);
+  fireLedOffAt = 0;
+  }
+
+  if (fireLedOffAt != 0 &&
+    (long)(millis() - fireLedOffAt) >= 0) {
+
+  digitalWrite(FIRE_LED_PIN, LOW);
+  fireLedOffAt = 0;
+  }
+
+  if (newMode != currentMode) {
+    currentMode = newMode;
+
+    Serial.print("RADIAL MODE: ");
+    Serial.println(modeNames[currentMode]);
+
+    drawScreen();
+  }
+
+  if (buttonPressed(selectButton)) {
+
+    if (currentMode == SPECIAL) {
+      specialIndex++;
+
+      if (specialIndex >= specialCount) {
+        specialIndex = 0;
+      }
+
+      Serial.print("SPECIAL SELECTED: ");
+      Serial.println(specialNames[specialIndex]);
+
+      drawScreen();
+    }
+  }
+
+  if (buttonPressed(fireButton)) {
+    fireCurrentWeapon();
+    drawScreen();
+  }
+
+  if (buttonPressed(reloadButton)) {
+    reloadCurrentWeapon();
+  }
+
+  delay(5);
+}
