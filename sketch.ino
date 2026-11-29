@@ -439,8 +439,8 @@ void updateBarrelAnimation() {
   // Move the chase forward
   barrelChasePosition++;
 
-  // 18 milliseconds between frames
-  barrelNextStepAt = millis() + 18;
+  // 8 milliseconds between frames
+  barrelNextStepAt = millis() + 8;
 
   // Finish after the tail has left the barrel
   if (barrelChasePosition >= LED_COUNT + 4) {
@@ -455,6 +455,8 @@ void updateBarrelAnimation() {
 // ============================================
 
 void fireWeapon(Weapon &weapon, int sound, int rounds, uint32_t barrelColour) {
+
+  (void)barrelColour; // Reserved for weapon-specific barrel effects
 
   if (weapon.ammo < rounds) {
     Serial.println("AMMO EMPTY");
