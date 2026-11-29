@@ -136,8 +136,10 @@ const uint16_t BURST_FLASH_INTERVAL = 145;
 
 // Flamethrower animation
 bool barrelFlameActive = false;
+unsigned long barrelFlameStartAt = 0;
 unsigned long barrelFlameEndAt = 0;
 unsigned long barrelFlameNextAt = 0;
+
 
 
 Adafruit_SSD1306 display(
@@ -430,6 +432,8 @@ void startBarrelFlash(uint32_t colour, uint16_t durationMs) {
 void startFlameAnimation() {
 
   barrelFlameActive = true;
+
+  barrelFlameStartAt = millis();
   barrelFlameEndAt = millis() + 4500;
   barrelFlameNextAt = 0;
 }
@@ -496,23 +500,39 @@ void updateBarrelAnimation() {
 
     if ((long)(millis() - barrelFlameNextAt) < 0) return;
 
-    for (int i = 0; i < LED_COUNT; i++) {
+    // Calculate flame intensity
+unsigned long elapsed = millis() - barrelFlameStartAt;
 
-    // Keep red dominant at all times
-    uint8_t red = random(170, 256);
+uint8_t intensity = 255;
 
-    // Green creates the orange-to-yellow variation
-    // but can never overpower red
-    uint8_t green = random(20, 150);
+// Begin fading after 3 seconds
+if (elapsed > 3000) {
 
-    // No blue
-    uint8_t blue = 0;
+  intensity = map(
+    elapsed,
+    3000,
+    4500,
+    255,
+    45
+  );
 
-    strip.setPixelColor(
-      i,
-      strip.Color(red, green, blue)
-    );
-    }
+  intensity = constrain(intensity, 45, 255);
+}
+
+for (int i = 0; i < LED_COUNT; i++) {
+
+  uint8_t red = random(170, 256);
+  uint8_t green = random(20, 150);
+
+  // Scale both colours together
+  red = (red * intensity) / 255;
+  green = (green * intensity) / 255;
+
+  strip.setPixelColor(
+    i,
+    strip.Color(red, green, 0)
+  );
+}
 
     strip.show();
 
