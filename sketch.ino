@@ -78,7 +78,7 @@ enum BlasterMode : int {
 
 bool buttonPressed(Button &button);
 BlasterMode readSelector();
-void fireWeapon(Weapon &weapon, int sound, int rounds);
+void fireWeapon(Weapon &weapon, int sound, int rounds, uint32_t barrelColour);
 
 // ============================================
 // E-11 BLASTER V2 - PHASE 3
@@ -112,7 +112,7 @@ Adafruit_NeoPixel strip(
 );
 
 unsigned long fireLedOffAt = 0;
-
+unsigned long barrelOffAt = 0;
 
 
 Adafruit_SSD1306 display(
@@ -382,7 +382,7 @@ void drawScreen() {
 // AMMUNITION / FIRING
 // ============================================
 
-void fireWeapon(Weapon &weapon, int sound, int rounds) {
+void fireWeapon(Weapon &weapon, int sound, int rounds, uint32_t barrelColour) {
 
   if (weapon.ammo < rounds) {
     Serial.println("AMMO EMPTY");
@@ -397,6 +397,10 @@ void fireWeapon(Weapon &weapon, int sound, int rounds) {
 
   digitalWrite(FIRE_LED_PIN, HIGH);
   fireLedOffAt = millis() + 90;
+  // Barrel LED flash
+  strip.fill(barrelColour);
+  strip.show();
+  barrelOffAt = millis() + 90;
 
   Serial.print(weapon.name);
   Serial.print(" FIRE | SOUND: ");
@@ -416,39 +420,41 @@ void fireCurrentWeapon() {
 
   if (currentMode == LASER) {
     int sound = random(7, 14);
-    fireWeapon(e11, sound, 1);
+    // LASER - RED
+    fireWeapon(e11, sound, 1, strip.Color(255, 0, 0));
     return;
   }
 
   if (currentMode == STUN) {
-    fireWeapon(stun, 14, 1);
+    // STUN - BLUE
+    fireWeapon(stun, 14, 1, strip.Color(0, 0, 255));
     return;
   }
 
   switch (specialIndex) {
 
     case STERLING_SINGLE:
-      fireWeapon(sterling, 15, 1);
+      fireWeapon(sterling, 15, 1, strip.Color(255, 255, 255));
       break;
 
     case STERLING_BURST:
-      fireWeapon(sterling, 16, 6);
+      fireWeapon(sterling, 16, 6, strip.Color(255, 255, 255));
       break;
 
     case BOBA_FETT:
-      fireWeapon(boba, 17, 1);
+      fireWeapon(boba, 17, 1, strip.Color(18, 107, 0));
       break;
 
     case DL44:
-      fireWeapon(dl44, 18, 1);
+      fireWeapon(dl44, 18, 1, strip.Color(255, 0, 0));
       break;
 
     case TIE_FIGHTER:
-      fireWeapon(tie, 19, 1);
+      fireWeapon(tie, 19, 1, strip.Color(31, 186, 0));
       break;
 
     case FLAMETHROWER:
-      fireWeapon(flame, 20, 1);
+      fireWeapon(flame, 20, 1, strip.Color(255, 0, 0));
       break;
 
     case IMPERIAL_MARCH:
@@ -624,6 +630,15 @@ void loop() {
 
   digitalWrite(FIRE_LED_PIN, LOW);
   fireLedOffAt = 0;
+  }
+
+  // Barrel LED timeout
+  if (barrelOffAt != 0 &&
+      (long)(millis() - barrelOffAt) >= 0) {
+
+    strip.clear();
+    strip.show();
+    barrelOffAt = 0;
   }
 
   if (newMode != currentMode) {
