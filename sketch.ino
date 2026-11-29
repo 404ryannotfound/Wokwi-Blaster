@@ -550,9 +550,9 @@ Serial.println("[AUDIO] DFPlayer initialised");
 // TEST: Play E-11 laser sound
 audioPlayTrack(7);
 
-
+// RGB Strip
 strip.begin();
-strip.setBrightness(30);
+strip.setBrightness(100);
 strip.clear();
 strip.show();
 
@@ -584,9 +584,7 @@ strip.show();
   drawScreen();
 
   Serial.println("E-11 V2 READY");
-  // TEMPORARY WS2812 TEST
-  strip.fill(strip.Color(255, 0, 0));
-  strip.show();
+
 }
 
 
