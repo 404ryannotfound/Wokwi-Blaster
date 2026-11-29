@@ -508,7 +508,6 @@ void fireCurrentWeapon() {
 
     case STERLING_SINGLE:
       fireWeapon(sterling, 15, 1, strip.Color(255, 255, 255));
-      startBarrelChase(strip.Color(255, 255, 255));
       break;
 
     case STERLING_BURST:
