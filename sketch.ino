@@ -80,6 +80,9 @@ bool buttonPressed(Button &button);
 BlasterMode readSelector();
 void fireWeapon(Weapon &weapon, int sound, int rounds, uint32_t barrelColour);
 
+void startBarrelChase(uint32_t colour);
+void updateBarrelAnimation();
+
 // ============================================
 // E-11 BLASTER V2 - PHASE 3
 // Weapon profiles, ammunition and selection
@@ -112,7 +115,12 @@ Adafruit_NeoPixel strip(
 );
 
 unsigned long fireLedOffAt = 0;
-unsigned long barrelOffAt = 0;
+
+// Barrel animation engine
+bool barrelChaseActive = false;
+int barrelChasePosition = 0;
+uint32_t barrelChaseColour = 0;
+unsigned long barrelNextStepAt = 0;
 
 
 Adafruit_SSD1306 display(
@@ -378,6 +386,70 @@ void drawScreen() {
   display.display();
 }
 
+
+// ============================================
+// BARREL LED ANIMATION ENGINE
+// ============================================
+
+void startBarrelChase(uint32_t colour) {
+  barrelChaseColour = colour;
+  barrelChasePosition = 0;
+  barrelNextStepAt = 0;
+  barrelChaseActive = true;
+}
+
+void updateBarrelAnimation() {
+
+  if (!barrelChaseActive) return;
+
+  if ((long)(millis() - barrelNextStepAt) < 0) return;
+
+  // Extract RGB values from the selected colour
+  uint8_t red   = (barrelChaseColour >> 16) & 0xFF;
+  uint8_t green = (barrelChaseColour >> 8) & 0xFF;
+  uint8_t blue  = barrelChaseColour & 0xFF;
+
+  // Clear previous animation frame
+  strip.clear();
+
+  // Bright head with fading tail
+  const uint8_t tailBrightness[] = {255, 90, 30, 8};
+
+  for (int tail = 0; tail < 4; tail++) {
+
+    int pixel = barrelChasePosition - tail;
+
+    if (pixel >= 0 && pixel < LED_COUNT) {
+
+      uint8_t level = tailBrightness[tail];
+
+      strip.setPixelColor(
+        pixel,
+        strip.Color(
+          (red * level) / 255,
+          (green * level) / 255,
+          (blue * level) / 255
+        )
+      );
+    }
+  }
+
+  strip.show();
+
+  // Move the chase forward
+  barrelChasePosition++;
+
+  // 18 milliseconds between frames
+  barrelNextStepAt = millis() + 18;
+
+  // Finish after the tail has left the barrel
+  if (barrelChasePosition >= LED_COUNT + 4) {
+    strip.clear();
+    strip.show();
+    barrelChaseActive = false;
+  }
+}
+
 // ============================================
 // AMMUNITION / FIRING
 // ============================================
@@ -397,10 +469,7 @@ void fireWeapon(Weapon &weapon, int sound, int rounds, uint32_t barrelColour) {
 
   digitalWrite(FIRE_LED_PIN, HIGH);
   fireLedOffAt = millis() + 90;
-  // Barrel LED flash
-  strip.fill(barrelColour);
-  strip.show();
-  barrelOffAt = millis() + 90;
+
 
   Serial.print(weapon.name);
   Serial.print(" FIRE | SOUND: ");
@@ -420,8 +489,9 @@ void fireCurrentWeapon() {
 
   if (currentMode == LASER) {
     int sound = random(7, 14);
-    // LASER - RED
+    // LASER - RED CHASE
     fireWeapon(e11, sound, 1, strip.Color(255, 0, 0));
+    startBarrelChase(strip.Color(255, 0, 0));
     return;
   }
 
@@ -558,7 +628,7 @@ audioPlayTrack(7);
 
 // RGB Strip
 strip.begin();
-strip.setBrightness(100);
+strip.setBrightness(180);
 strip.clear();
 strip.show();
 
@@ -632,14 +702,8 @@ void loop() {
   fireLedOffAt = 0;
   }
 
-  // Barrel LED timeout
-  if (barrelOffAt != 0 &&
-      (long)(millis() - barrelOffAt) >= 0) {
-
-    strip.clear();
-    strip.show();
-    barrelOffAt = 0;
-  }
+  // Update barrel LED animation
+  updateBarrelAnimation();
 
   if (newMode != currentMode) {
     currentMode = newMode;
