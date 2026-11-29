@@ -243,6 +243,7 @@ enum SpecialSelection {
   TIE_FIGHTER,
   FLAMETHROWER,
   IMPERIAL_MARCH,
+  CANTINA,
   RADIO_CHATTER
 };
 
@@ -254,6 +255,7 @@ const char* specialNames[] = {
   "TIE FIGHTER",
   "FLAMETHROWER",
   "IMPERIAL MARCH",
+  "CANTINA",
   "RADIO CHATTER"
 };
 
@@ -377,6 +379,7 @@ void drawScreen() {
         break;
 
       case IMPERIAL_MARCH:
+      case CANTINA:
       case RADIO_CHATTER:
         display.print("PRESS TRIGGER");
         break;
@@ -534,14 +537,19 @@ void fireCurrentWeapon() {
       break;
 
     case IMPERIAL_MARCH:
-  Serial.println("IMPERIAL MARCH - PLAY ONCE");
-  audioPlayTrack(21);
-  break;
+    Serial.println("IMPERIAL MARCH - PLAY ONCE");
+    audioPlayTrack(21);
+      break;
 
-case RADIO_CHATTER:
-  Serial.println("RADIO CHATTER - PLAY ONCE");
-  audioPlayTrack(28);
-  break;
+    case CANTINA:
+    Serial.println("CANTINA - PLAY ONCE");
+    audioPlayTrack(22);
+      break;
+
+    case RADIO_CHATTER:
+    Serial.println("RADIO CHATTER - PLAY ONCE");
+      audioPlayTrack(28);
+      break;
   }
 }
 
