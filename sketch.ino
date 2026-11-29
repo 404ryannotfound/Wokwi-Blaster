@@ -498,18 +498,20 @@ void updateBarrelAnimation() {
 
     for (int i = 0; i < LED_COUNT; i++) {
 
-      // Random flame intensity
-      uint8_t flicker = random(80, 256);
+    // Keep red dominant at all times
+    uint8_t red = random(170, 256);
 
-      // Red-orange-yellow flame colours
-      uint8_t red = flicker;
-      uint8_t green = random(15, 110);
-      uint8_t blue = 0;
+    // Green creates the orange-to-yellow variation
+    // but can never overpower red
+    uint8_t green = random(20, 150);
 
-      strip.setPixelColor(
-        i,
-        strip.Color(red, green, blue)
-      );
+    // No blue
+    uint8_t blue = 0;
+
+    strip.setPixelColor(
+      i,
+      strip.Color(red, green, blue)
+    );
     }
 
     strip.show();
