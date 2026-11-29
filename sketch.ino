@@ -547,11 +547,6 @@ audioPlayTrack(7);
   pinMode(BUZZER_PIN, OUTPUT);
   pinMode(FIRE_LED_PIN, OUTPUT);
 
-  pinMode(BUZZER_PIN, OUTPUT);
-  pinMode(FIRE_LED_PIN, OUTPUT);
-
-  digitalWrite(FIRE_LED_PIN, LOW);
-
   digitalWrite(FIRE_LED_PIN, LOW);
 
   analogReadResolution(12);
@@ -606,13 +601,6 @@ void loop() {
   BlasterMode newMode = readSelector();
 
   audioUpdate();
-
-  if (fireLedOffAt != 0 &&
-    (long)(millis() - fireLedOffAt) >= 0) {
-
-  digitalWrite(FIRE_LED_PIN, LOW);
-  fireLedOffAt = 0;
-  }
 
   if (fireLedOffAt != 0 &&
     (long)(millis() - fireLedOffAt) >= 0) {
