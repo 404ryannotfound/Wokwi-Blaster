@@ -259,7 +259,7 @@ const char* specialNames[] = {
   "RADIO CHATTER"
 };
 
-const int specialCount = 8;
+const int specialCount = 9;
 int specialIndex = 0;
 
 // ============================================
