@@ -500,6 +500,7 @@ void fireCurrentWeapon() {
   if (currentMode == STUN) {
     // STUN - BLUE
     fireWeapon(stun, 14, 1, strip.Color(0, 0, 255));
+    startBarrelChase(strip.Color(0, 0, 255));
     return;
   }
 
@@ -507,6 +508,7 @@ void fireCurrentWeapon() {
 
     case STERLING_SINGLE:
       fireWeapon(sterling, 15, 1, strip.Color(255, 255, 255));
+      startBarrelChase(strip.Color(255, 255, 255));
       break;
 
     case STERLING_BURST:
@@ -515,14 +517,17 @@ void fireCurrentWeapon() {
 
     case BOBA_FETT:
       fireWeapon(boba, 17, 1, strip.Color(18, 107, 0));
+      startBarrelChase(strip.Color(18, 107, 0));
       break;
 
     case DL44:
       fireWeapon(dl44, 18, 1, strip.Color(255, 0, 0));
+      startBarrelChase(strip.Color(255, 0, 0));
       break;
 
     case TIE_FIGHTER:
       fireWeapon(tie, 19, 1, strip.Color(31, 186, 0));
+      startBarrelChase(strip.Color(31, 186, 0));
       break;
 
     case FLAMETHROWER:
