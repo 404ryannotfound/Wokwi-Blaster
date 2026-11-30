@@ -141,7 +141,9 @@ unsigned long barrelFlameStartAt = 0;
 unsigned long barrelFlameEndAt = 0;
 unsigned long barrelFlameNextAt = 0;
 
-
+// Cantina ambient lighting
+bool barrelCantinaActive = false;
+unsigned long barrelCantinaNextAt = 0;
 
 Adafruit_SSD1306 display(
   SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1
@@ -439,6 +441,14 @@ void startFlameAnimation() {
   barrelFlameNextAt = 0;
 }
 
+void startCantinaAnimation() {
+
+  barrelCantinaActive = true;
+  barrelCantinaNextAt = 0;
+
+  Serial.println("[LED] CANTINA LIGHTING STARTED");
+}
+
 void startBarrelBurst() {
 
   barrelBurstActive = true;
@@ -542,6 +552,42 @@ for (int i = 0; i < LED_COUNT; i++) {
 
     return;
   }
+
+
+  // Handle Cantina ambient lighting
+  if (barrelCantinaActive) {
+
+    // Wait for the next animation frame
+    if ((long)(millis() - barrelCantinaNextAt) < 0) return;
+
+    // Smooth, slow pulse
+    float pulse = (sin(millis() / 450.0) + 1.0) / 2.0;
+
+    // Warm amber brightness, never completely dark
+    uint8_t brightness = 45 + (pulse * 110);
+
+    for (int i = 0; i < LED_COUNT; i++) {
+
+      // Small variation between pixels
+      uint8_t variation = random(85, 116);
+
+      uint8_t red = (brightness * variation) / 100;
+      uint8_t green = (brightness * 65 * variation) / 25500;
+
+      strip.setPixelColor(
+        i,
+        strip.Color(red, green, 0)
+      );
+    }
+
+    strip.show();
+
+    // Update every 35ms
+    barrelCantinaNextAt = millis() + 35;
+
+    return;
+  }
+
 
   if (!barrelChaseActive) return;
 
@@ -695,8 +741,9 @@ void fireCurrentWeapon() {
       break;
 
     case CANTINA:
-    Serial.println("CANTINA - PLAY ONCE");
-    audioPlayTrack(22);
+      Serial.println("CANTINA - PLAY ONCE");
+      audioPlayTrack(22);
+      startCantinaAnimation();
       break;
 
     case RADIO_CHATTER:
@@ -844,8 +891,16 @@ void audioUpdate() {
 
     if (playing) {
       Serial.println("[AUDIO] Playback started");
-    } else {
+        } else {
       Serial.println("[AUDIO] Playback finished");
+
+      if (barrelCantinaActive) {
+        barrelCantinaActive = false;
+        strip.clear();
+        strip.show();
+
+        Serial.println("[LED] CANTINA LIGHTING STOPPED");
+      }
     }
   }
 }
