@@ -103,6 +103,8 @@ void startFlameAnimation();
 #define MODE_POT 4
 #define SELECT_BUTTON 5
 
+#define MAGAZINE_SWITCH 12
+
 #define DEBOUNCE_MS 35
 
 #define BUZZER_PIN 8
@@ -299,6 +301,12 @@ Button fireButton   = {FIRE_BUTTON, HIGH, HIGH, 0};
 Button reloadButton = {RELOAD_BUTTON, HIGH, HIGH, 0};
 Button selectButton = {SELECT_BUTTON, HIGH, HIGH, 0};
 
+// Magazine detection
+bool magazinePresent = true;
+bool magazineLastReading = HIGH;
+bool magazineStableReading = HIGH;
+unsigned long magazineLastChange = 0;
+
 bool buttonPressed(Button &button) {
   bool reading = digitalRead(button.pin);
 
@@ -315,6 +323,36 @@ bool buttonPressed(Button &button) {
   }
 
   return false;
+}
+
+// ============================================
+// MAGAZINE DETECTION
+// ============================================
+
+void updateMagazineSwitch() {
+
+  bool reading = digitalRead(MAGAZINE_SWITCH);
+
+  if (reading != magazineLastReading) {
+    magazineLastReading = reading;
+    magazineLastChange = millis();
+  }
+
+  if (millis() - magazineLastChange >= DEBOUNCE_MS &&
+      reading != magazineStableReading) {
+
+    magazineStableReading = reading;
+    magazinePresent = (reading == LOW);
+
+    if (magazinePresent) {
+      Serial.println("[MAGAZINE] INSERTED");
+      audioPlayTrack(29);
+    } else {
+      Serial.println("[MAGAZINE] REMOVED");
+    }
+
+    drawScreen();
+  }
 }
 
 // ============================================
@@ -678,6 +716,13 @@ void fireCurrentWeapon() {
     return;
   }
 
+    // Magazine safety interlock
+  if (!magazinePresent) {
+    Serial.println("[FIRING] BLOCKED - NO MAGAZINE");
+    audioPlayTrack(30);
+    return;
+  }
+
   if (currentMode == LASER) {
     int sound = random(7, 14);
     // LASER - RED CHASE
@@ -850,6 +895,18 @@ strip.show();
   pinMode(FIRE_BUTTON, INPUT_PULLUP);
   pinMode(RELOAD_BUTTON, INPUT_PULLUP);
   pinMode(SELECT_BUTTON, INPUT_PULLUP);
+  pinMode(MAGAZINE_SWITCH, INPUT_PULLUP);
+
+  magazineLastReading = digitalRead(MAGAZINE_SWITCH);
+  magazineStableReading = magazineLastReading;
+  magazinePresent = (magazineStableReading == LOW);
+  magazineLastChange = millis();
+
+  Serial.println(
+    magazinePresent
+      ? "[MAGAZINE] INSERTED AT STARTUP"
+      : "[MAGAZINE] ABSENT AT STARTUP"
+  );
   pinMode(BUZZER_PIN, OUTPUT);
   pinMode(FIRE_LED_PIN, OUTPUT);
 
@@ -914,6 +971,7 @@ void audioUpdate() {
 void loop() {
 
   BlasterMode newMode = readSelector();
+  updateMagazineSwitch();
 
   audioUpdate();
 
