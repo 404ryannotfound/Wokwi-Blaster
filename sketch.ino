@@ -104,6 +104,7 @@ void startFlameAnimation();
 #define SELECT_BUTTON 5
 
 #define MAGAZINE_SWITCH 12
+#define POWER_SWITCH 13
 
 #define DEBOUNCE_MS 35
 
@@ -307,6 +308,12 @@ bool magazineLastReading = HIGH;
 bool magazineStableReading = HIGH;
 unsigned long magazineLastChange = 0;
 
+// Main power switch (Wokwi simulation)
+bool powerSwitchOn = true;
+bool powerLastReading = HIGH;
+bool powerStableReading = HIGH;
+unsigned long powerLastChange = 0;
+
 bool buttonPressed(Button &button) {
   bool reading = digitalRead(button.pin);
 
@@ -352,6 +359,34 @@ void updateMagazineSwitch() {
     }
 
     drawScreen();
+  }
+}
+
+
+// ============================================
+// MAIN POWER SWITCH (SIMULATION)
+// ============================================
+
+void updatePowerSwitch() {
+
+  bool reading = digitalRead(POWER_SWITCH);
+
+  if (reading != powerLastReading) {
+    powerLastReading = reading;
+    powerLastChange = millis();
+  }
+
+  if (millis() - powerLastChange >= DEBOUNCE_MS &&
+      reading != powerStableReading) {
+
+    powerStableReading = reading;
+    powerSwitchOn = (reading == LOW);
+
+    Serial.println(
+      powerSwitchOn
+        ? "[POWER] SWITCH ON"
+        : "[POWER] SWITCH OFF"
+    );
   }
 }
 
@@ -897,6 +932,19 @@ strip.show();
   pinMode(SELECT_BUTTON, INPUT_PULLUP);
   pinMode(MAGAZINE_SWITCH, INPUT_PULLUP);
 
+  pinMode(POWER_SWITCH, INPUT_PULLUP);
+
+  powerLastReading = digitalRead(POWER_SWITCH);
+  powerStableReading = powerLastReading;
+  powerSwitchOn = (powerStableReading == LOW);
+  powerLastChange = millis();
+
+  Serial.println(
+    powerSwitchOn
+      ? "[POWER] SWITCH ON AT STARTUP"
+      : "[POWER] SWITCH OFF AT STARTUP"
+  );
+
   magazineLastReading = digitalRead(MAGAZINE_SWITCH);
   magazineStableReading = magazineLastReading;
   magazinePresent = (magazineStableReading == LOW);
@@ -972,6 +1020,7 @@ void loop() {
 
   BlasterMode newMode = readSelector();
   updateMagazineSwitch();
+  updatePowerSwitch();
 
   audioUpdate();
 
