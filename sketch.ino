@@ -837,8 +837,8 @@ delay(100);
 
 Serial.println("[AUDIO] DFPlayer initialised");
 
-// TEST: Play E-11 laser sound
-audioPlayTrack(7);
+// Startup Placeholder
+
 
 // RGB Strip
 strip.begin();
