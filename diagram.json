@@ -18,8 +18,8 @@
       "left": 278.4,
       "attrs": { "pixels": "32" }
     },
-    { "type": "wokwi-microsd-card", "id": "sd1", "top": -18.97, "left": 1104.07, "attrs": {} },
-    { "type": "wokwi-slide-switch", "id": "sw1", "top": -158.8, "left": 1126.3, "attrs": {} },
+    { "type": "wokwi-microsd-card", "id": "sd1", "top": 48.23, "left": 1478.47, "attrs": {} },
+    { "type": "wokwi-slide-switch", "id": "sw1", "top": -283.6, "left": 1241.5, "attrs": {} },
     { "type": "wokwi-neopixel", "id": "rgb2", "top": -339.5, "left": 1035.8, "attrs": {} },
     {
       "type": "wokwi-pushbutton-6mm",
@@ -96,8 +96,8 @@
     {
       "type": "wokwi-buzzer",
       "id": "bz2",
-      "top": -108.3,
-      "left": 1098.9,
+      "top": -69.9,
+      "left": 1473.3,
       "rotate": 90,
       "attrs": { "volume": "0.1" }
     },
@@ -136,16 +136,23 @@
     {
       "type": "wokwi-text",
       "id": "text1",
-      "top": -297.6,
-      "left": 576,
+      "top": -268.8,
+      "left": 614.4,
       "attrs": { "text": "ᴍᴀɢᴀᴢɪɴᴇ" }
     },
     {
       "type": "wokwi-text",
       "id": "r6",
       "top": 115.2,
-      "left": 921.6,
+      "left": 902.4,
       "attrs": { "text": "Radial dial (turn to select):\n1- Safe\n2 - Blaster\n3 - Stun\n4 - Special" }
+    },
+    {
+      "type": "wokwi-text",
+      "id": "text2",
+      "top": -268.8,
+      "left": 1296,
+      "attrs": { "text": "ᴘᴏᴡᴇʀ ᴏɴ/ᴏғғ" }
     }
   ],
   "connections": [
@@ -177,7 +184,9 @@
     [ "strip1:VSS", "esp:GND.1", "black", [ "v412", "h182.4" ] ],
     [ "strip1:DIN", "esp:11", "green", [ "h-9.6", "v441.2", "h153.6" ] ],
     [ "sw2:2", "esp:12", "gray", [ "h0.1", "v192", "h-144" ] ],
-    [ "sw2:1", "esp:GND.1", "black", [ "v105.6", "h-48", "v297.6", "h-76.8" ] ]
+    [ "sw2:1", "esp:GND.1", "black", [ "v105.6", "h-48", "v297.6", "h-76.8" ] ],
+    [ "sw1:1", "esp:GND.1", "black", [ "v230.4", "h-499.2", "v182.4", "h-288" ] ],
+    [ "sw1:2", "esp:13", "magenta", [ "v48", "h0.1", "v172.8", "h-595.2" ] ]
   ],
   "dependencies": {}
 }
