@@ -19,40 +19,41 @@ AUDIO Radial switch:
 AUDIO Files:
 
 EFFECTS:
-0001_Weapon_Initalising
-0002_Fully_Operational
-0003_Reload
-0004_change
-0005_Empty
-0026_Start
-0027_Radio_Mode_Start
-0029_mag_loaded
-0030_No_Magazine
-0042_Laser_Sight_Activated
-0043_Laser_Sight_Deactivated
+0001_Weapon_Initalising - (Power on 1st sound)
+0002_Fully_Operational  - (Power on 3rd sound)
+0003_Reload - (On reload button press)
+0004_change - (Unused)
+0005_Empty - (On trigger pull no ammo)
+0025_Button_Select - (On radial switch select)
+0026_Start - (Power on 2nd sound)
+0027_Radio_Mode_Start - (On select buttton press)
+0029_mag_loaded - (On magazine reed connection)
+0030_No_Magazine - (On fire button press when no magazine)
+0042_Laser_Sight_Activated - (Unused)
+0043_Laser_Sight_Deactivated - (Unused)
 
 BUTTON 2:
-0007_E-11 (Red)
-0008_E-11 (Red)
-0009_E-11 (Red)
-0010_E-11 (Red)
-0011_E-11 (Red)
-0012_E-11 (Red)
-0013_E-11 (Red)
+0007_E-11 (Red single chase)
+0008_E-11 (Red single chase)
+0009_E-11 (Red single chase)
+0010_E-11 (Red single chase)
+0011_E-11 (Red single chase)
+0012_E-11 (Red single chase)
+0013_E-11 (Red single chase)
 
 BUTTON 3:
-0014_E11_stun (Blue)
+0014_E11_stun (Blue single chase)
 
 BUTTON 4 selection:
-0015_Sterling_SMG_Single (White)
-0016_Sterling_SMG_4_Shots (White)
-0017_Boba_Fett_Blaster (Dark Green)
-0018_Dl44_Han_Blaster (Red)
-0019_Tie_Fighter_Fire (Red)
-0020_Flamethrower (Red)
-0021_Imperial_March
-0022_Cantina_Band
-0028_Chatter
+0015_Sterling_SMG_Single (White single flash)
+0016_Sterling_SMG_4_Shots (White four flashes)
+0017_Boba_Fett_Blaster (Dark Green single chase)
+0018_Dl44_Han_Blaster (Red single chase)
+0019_Tie_Fighter_Fire (Red single chase)
+0020_Flamethrower (Red / Orange / Yellow)
+0021_Imperial_March (No lights)
+0022_Cantina_Band (Party Mode)
+0028_Chatter (No lights)
 
 */
 
